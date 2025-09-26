@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Упражнение: анализ вакансий — требования, обязанности, условия</title>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600&display=swap" rel="stylesheet" />
+  <style>
+    :root{
+      --bg:#ffffff;
+      --text:#0f172a;
+      --muted:#6b7280;
+      --border:#e5e7eb;
+      --accent:#111827;
+      --hover:#f8fafc;
+      --ok:#16a34a;
+    }
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family:'Montserrat', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      line-height:1.45;
+    }
+    .container{
+      max-width:1100px;
+      margin:32px auto;
+      padding:0 16px 40px;
+    }
+    header h1{
+      font-size:20px;
+      font-weight:600;
+      margin:0 0 8px;
+      letter-spacing:.2px;
+    }
+    .sub{
+      color:var(--muted);
+      font-size:14px;
+      margin-bottom:12px;
+    }
+    .steps{
+      color:var(--text);
+      font-size:14px;
+      margin:0 0 8px 18px;
+    }
+    .actions{
+      display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 20px;
+    }
+    button{
+      font-family:inherit; font-size:14px;
+      border:1px solid var(--border); background:#fff; color:var(--accent);
+      padding:8px 12px; border-radius:8px; cursor:pointer; transition:.15s ease;
+    }
+    button:hover{ background:var(--hover); }
+    button.primary{ border-color:var(--accent); background:var(--accent); color:#fff; }
+
+    .card{
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:#fff;
+      padding:14px;
+    }
+    .row{
+      display:flex; align-items:flex-start; gap:12px; flex-wrap:wrap; margin-bottom:12px;
+    }
+    .label{
+      font-weight:600; white-space:nowrap; min-width:max-content;
+    }
+
+    /* Редактируемые поля */
+    .editable{
+      outline:none; cursor:text; min-height:24px; white-space:pre-wrap;
+      padding:2px 0;
+    }
+    .editable:focus{ box-shadow: inset 0 -2px 0 0 var(--accent); }
+    [contenteditable][data-placeholder]:empty:before{
+      content: attr(data-placeholder);
+      color: var(--muted);
+      pointer-events: none;
+    }
+    .editable.box{
+      border:1px solid var(--border);
+      border-radius:8px;
+      padding:8px 10px;
+      min-height:38px;
+      flex:1 1 260px;
+    }
+    .editable.box:focus{
+      box-shadow: 0 0 0 2px var(--hover);
+      border-color:#cbd5e1;
+    }
+
+    .table-wrap{
+      overflow-x:auto;
+      border:1px solid var(--border);
+      border-radius:10px;
+      background:#fff;
+    }
+    table{
+      width:100%;
+      border-collapse:separate; border-spacing:0;
+      min-width:860px;
+    }
+    thead th{
+      position:sticky; top:0; background:#fff; z-index:1;
+    }
+    th, td{
+      border-bottom:1px solid var(--border);
+      border-right:1px solid var(--border);
+      padding:12px 10px;
+      vertical-align:top; text-align:left;
+    }
+    th:first-child, td:first-child{ border-left:none; }
+    tr:last-child td, tr:last-child th{ border-bottom:none; }
+    th{ font-weight:600; }
+
+    /* Внутри ячеек — сетка с квадратом оценки слева и текстом справа */
+    .cell-grid{
+      display:grid;
+      grid-template-columns: 52px 1fr;
+      gap:10px;
+      align-items:start;
+      min-height:56px;
+    }
+    .cell-text.editable{ min-height:44px; }
+
+    /* Квадрат оценки */
+    .score{
+      display:flex; flex-direction:column; align-items:center; gap:6px;
+    }
+    .rating{
+      width:44px; height:44px; text-align:center; font-weight:600;
+      border:1px solid var(--border); border-radius:8px; color:var(--accent);
+      background:#fff; font-size:13px; padding:0;
+    }
+    .score .hint{ font-size:10px; color:var(--muted); line-height:1; }
+
+    /* Ввод числа: убрать стрелки */
+    input[type=number]::-webkit-outer-spin-button,
+    input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+    input[type=number]{ -moz-appearance:textfield; }
+
+    .meters{
+      display:flex; gap:16px; flex-wrap:wrap; margin:12px 0 0;
+      font-size:13px; color:var(--muted);
+    }
+    .meter{ width:280px; }
+    .meter .label{ font-weight:600; color:var(--text); margin-bottom:6px; display:block; }
+    .bar{ width:100%; height:8px; background:#f1f5f9; border-radius:999px; overflow:hidden; }
+    .fill{ height:100%; width:0%; background:var(--ok); border-radius:999px; transition:width .2s ease; }
+    .avg-val{ margin-left:6px; color:var(--muted); }
+
+    .notes{
+      margin-top:14px; font-size:13px; color:var(--muted);
+    }
+
+    /* Печать / PDF */
+    @media print{
+      *{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print{ display:none !important; }
+      .container{ max-width:none; margin:0; padding:0; }
+      header{ margin-bottom:6mm; }
+      .table-wrap{ border:1px solid #bbb; border-radius:0; overflow:visible; }
+      table{ font-size:11pt; }
+      tr, .card{ break-inside:avoid; page-break-inside:avoid; }
+      @page{ size:A4 portrait; margin:12mm; }
+      body{ background:#fff; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Упражнение: выберите профессию и проанализируйте вакансии</h1>
+      <div class="sub">Инструкция:</div>
+      <ol class="steps">
+        <li>Из прошлого упражнения (№ 9) выберите одну профессию, которая максимально близка вашему образу жизни.</li>
+        <li>Найдите вакансии на ведущих карьерных порталах (город не ограничивайте).</li>
+        <li>Выпишите требования, обязанности и условия (итого 9 ячеек: по 3 на каждый раздел).</li>
+        <li>В ячейках «Требования» и «Условия» заполните маленькие квадраты оценкой по 100‑балльной шкале:
+          «Требования» — насколько у вас развиты соответствующие качества, знания и навыки;
+          «Условия» — насколько это соответствует вашему желаемому образу жизни.</li>
+      </ol>
+
+      <div class="actions no-print">
+        <button class="primary" id="printBtn">Скачать PDF</button>
+        <button id="clearRatingsBtn">Очистить оценки</button>
+        <button id="resetAllBtn" title="Очистить всё">Сбросить всё</button>
+      </div>
+    </header>
+
+    <section class="card">
+      <div class="row">
+        <div class="label">Выбранная профессия:</div>
+        <div class="editable" contenteditable="true" role="textbox"
+             aria-label="Выбранная профессия"
+             data-placeholder="Например: продуктовый аналитик"></div>
+      </div>
+
+      <div class="row">
+        <div class="label">Ссылки на вакансии:</div>
+        <div class="editable box" contenteditable="true" role="textbox"
+             aria-label="Ссылка или примечание к вакансии №1"
+             data-placeholder="Вставьте ссылку или примечание — 1"></div>
+        <div class="editable box" contenteditable="true" role="textbox"
+             aria-label="Ссылка или примечание к вакансии №2"
+             data-placeholder="Вставьте ссылку или примечание — 2"></div>
+        <div class="editable box" contenteditable="true" role="textbox"
+             aria-label="Ссылка или примечание к вакансии №3"
+             data-placeholder="Вставьте ссылку или примечание — 3"></div>
+      </div>
+
+      <div class="table-wrap">
+        <table aria-label="Требования, обязанности и условия по вакансиям">
+          <thead>
+            <tr>
+              <th style="min-width:300px;">Требования <span style="color:var(--muted); font-weight:400;">(оцените 0–100 в квадрате)</span></th>
+              <th style="min-width:300px;">Обязанности</th>
+              <th style="min-width:300px;">Условия <span style="color:var(--muted); font-weight:400;">(оцените 0–100 в квадрате)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="cell-grid">
+                  <div class="score" title="Ваша самооценка требований (0–100)">
+                    <input class="rating req" type="number" min="0" max="100" inputmode="numeric" aria-label="Оценка требований 1 (0–100)" />
+                    <span class="hint">/100</span>
+                  </div>
+                  <div class="cell-text editable" contenteditable="true" role="textbox"
+                       aria-label="Требования, пункт 1"
+                       data-placeholder="Напр.: SQL, визуализация, 2+ года опыта"></div>
+                </div>
+              </td>
+              <td>
+                <div class="cell-text editable" contenteditable="true" role="textbox"
+                     aria-label="Обязанности, пункт 1"
+                     data-placeholder="Напр.: анализ метрик, A/B тесты, отчётность"></div>
+              </td>
+              <td>
+                <div class="cell-grid">
+                  <div class="score" title="Соответствие условий стилю жизни (0–100)">
+                    <input class="rating cond" type="number" min="0" max="100" inputmode="numeric" aria-label="Оценка условий 1 (0–100)" />
+                    <span class="hint">/100</span>
+                  </div>
+                  <div class="cell-text editable" contenteditable="true" role="textbox"
+                       aria-label="Условия, пункт 1"
+                       data-placeholder="Напр.: график, удалёнка/гибрид, ДМС, доход"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cell-grid">
+                  <div class="score" title="Ваша самооценка требований (0–100)">
+                    <input class="rating req" type="number" min="0" max="100" inputmode="numeric" aria-label="Оценка требований 2 (0–100)" />
+                    <span class="hint">/100</span>
+                  </div>
+                  <div class="cell-text editable" contenteditable="true" role="textbox"
+                       aria-label="Требования, пункт 2"
+                       data-placeholder="Напр.: Python/R, опыт с BI‑системами"></div>
+                </div>
+              </td>
+              <td>
+                <div class="cell-text editable" contenteditable="true" role="textbox"
+                     aria-label="Обязанности, пункт 2"
+                     data-placeholder="Напр.: коммуникация с бизнесом, эксперименты"></div>
+              </td>
+              <td>
+                <div class="cell-grid">
+                  <div class="score" title="Соответствие условий стилю жизни (0–100)">
+                    <input class="rating cond" type="number" min="0" max="100" inputmode="numeric" aria-label="Оценка условий 2 (0–100)" />
+                    <span class="hint">/100</span>
+                  </div>
+                  <div class="cell-text editable" contenteditable="true" role="textbox"
+                       aria-label="Условия, пункт 2"
+                       data-placeholder="Напр.: обучение, наставник, локации офиса"></div>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td>
+                <div class="cell-grid">
+                  <div class="score" title="Ваша самооценка требований (0–100)">
+                    <input class="rating req" type="number" min="0" max="100" inputmode="numeric" aria-label="Оценка требований 3 (0–100)" />
+                    <span class="hint">/100</span>
+                  </div>
+                  <div class="cell-text editable" contenteditable="true" role="textbox"
+                       aria-label="Требования, пункт 3"
+                       data-placeholder="Напр.: английский B2, портфолио кейсов"></div>
+                </div>
+              </td>
+              <td>
+                <div class="cell-text editable" contenteditable="true" role="textbox"
+                     aria-label="Обязанности, пункт 3"
+                     data-placeholder="Напр.: презентации, внедрение дашбордов"></div>
+              </td>
+              <td>
+                <div class="cell-grid">
+                  <div class="score" title="Соответствие условий стилю жизни (0–100)">
+                    <input class="rating cond" type="number" min="0" max="100" inputmode="numeric" aria-label="Оценка условий 3 (0–100)" />
+                    <span class="hint">/100</span>
+                  </div>
+                  <div class="cell-text editable" contenteditable="true" role="textbox"
+                       aria-label="Условия, пункт 3"
+                       data-placeholder="Напр.: разъезды/релокация, нагрузка, отпуск"></div>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="meters">
+        <div class="meter">
+          <span class="label">Средняя самооценка требований: <span id="avgReqVal" class="avg-val">—</span></span>
+          <div class="bar"><div id="avgReqFill" class="fill" style="width:0%"></div></div>
+        </div>
+        <div class="meter">
+          <span class="label">Среднее соответствие условий: <span id="avgCondVal" class="avg-val">—</span></span>
+          <div class="bar"><div id="avgCondFill" class="fill" style="width:0%"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="notes">
+      Подсказка: объединяйте повторяющиеся пункты из нескольких вакансий. Оценка 0–100 поможет увидеть пробелы в навыках и соответствие условий вашему стилю жизни. Кнопка «Скачать PDF» открывает окно печати: выберите «Сохранить как PDF».
+    </p>
+  </div>
+
+  <script>
+    const printBtn = document.getElementById('printBtn');
+    const clearRatingsBtn = document.getElementById('clearRatingsBtn');
+    const resetAllBtn = document.getElementById('resetAllBtn');
+
+    const avgReqVal = document.getElementById('avgReqVal');
+    const avgCondVal = document.getElementById('avgCondVal');
+    const avgReqFill = document.getElementById('avgReqFill');
+    const avgCondFill = document.getElementById('avgCondFill');
+
+    function clamp01(v){ return Math.max(0, Math.min(100, v)); }
+
+    function parseRating(input){
+      const raw = (input.value || '').trim().replace(',', '.');
+      if (raw === '') return null;
+      const n = Number(raw);
+      if (!isFinite(n)) return null;
+      const v = Math.round(clamp01(n));
+      if (String(v) !== input.value) input.value = v; // нормализуем отображение
+      return v;
+    }
+
+    function calcAverage(selector){
+      const vals = [...document.querySelectorAll(selector)]
+        .map(parseRating)
+        .filter(v => v !== null);
+      if (!vals.length) return null;
+      const sum = vals.reduce((a,b)=>a+b,0);
+      return Math.round(sum / vals.length);
+    }
+
+    function updateAverages(){
+      const reqAvg = calcAverage('input.rating.req');
+      const condAvg = calcAverage('input.rating.cond');
+
+      if (reqAvg === null){
+        avgReqVal.textContent = '—';
+        avgReqFill.style.width = '0%';
+      } else {
+        avgReqVal.textContent = reqAvg + ' / 100';
+        avgReqFill.style.width = reqAvg + '%';
+      }
+
+      if (condAvg === null){
+        avgCondVal.textContent = '—';
+        avgCondFill.style.width = '0%';
+      } else {
+        avgCondVal.textContent = condAvg + ' / 100';
+        avgCondFill.style.width = condAvg + '%';
+      }
+    }
+
+    function onRatingInput(e){
+      const v = e.target.value.replace(',', '.');
+      if (v !== '' && !isFinite(Number(v))) e.target.value = '';
+      updateAverages();
+    }
+    function onRatingBlur(e){
+      const v = parseRating(e.target);
+      if (v === null) e.target.value = '';
+      updateAverages();
+    }
+
+    function bindRatings(){
+      document.querySelectorAll('input.rating').forEach(inp => {
+        inp.addEventListener('input', onRatingInput);
+        inp.addEventListener('blur', onRatingBlur);
+      });
+    }
+
+    function clearRatings(){
+      document.querySelectorAll('input.rating').forEach(inp => inp.value = '');
+      updateAverages();
+    }
+
+    function resetAll(){
+      document.querySelectorAll('[contenteditable]').forEach(el => el.textContent = '');
+      clearRatings();
+    }
+
+    // Init
+    bindRatings();
+    updateAverages();
+
+    // Buttons
+    printBtn?.addEventListener('click', () => window.print());
+    clearRatingsBtn?.addEventListener('click', clearRatings);
+    resetAllBtn?.addEventListener('click', resetAll);
+  </script>
+</body>
+</html>
